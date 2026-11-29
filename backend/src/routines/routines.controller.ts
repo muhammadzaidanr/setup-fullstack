@@ -8,12 +8,19 @@ import {
   Param,
   Patch,
   Post,
+  UseGuards,
 } from '@nestjs/common';
 
+import {
+  CurrentUser,
+  type AuthenticatedUser,
+} from '../auth/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateRoutineDto } from './dto/create-routine.dto';
 import { UpdateRoutineDto } from './dto/update-routine.dto';
 import { RoutinesService } from './routines.service';
 
+@UseGuards(JwtAuthGuard)
 @Controller('routines')
 export class RoutinesController {
   constructor(
@@ -21,7 +28,8 @@ export class RoutinesController {
   ) {}
 
   @Get()
-  findAll() {
+  findAll(@CurrentUser() user: AuthenticatedUser) {
+    console.log('Diminta oleh:', user.email);
     return this.routinesService.findAll();
   }
 

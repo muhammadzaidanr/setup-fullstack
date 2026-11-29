@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
 
 import Header from "./components/Header";
+import FormAuth from "./components/FormAuth";
 import FormRoutine from "./components/FormRoutine";
 import DaftarRoutine from "./components/DaftarRoutine";
 import RingkasanRoutine from "./components/RingkasanRoutine";
-
-const API_URL = "http://localhost:3001/routines";
+import {
+  getStoredUser,
+  getToken,
+  hapusSesi,
+  requestApi,
+  simpanSesi,
+} from "./lib/api";
 
 const FORM_AWAL = {
   nama: "",
@@ -15,48 +21,52 @@ const FORM_AWAL = {
   selesai: false,
 };
 
-async function requestApi(path = "", options = {}) {
-  const response = await fetch(`${API_URL}${path}`, options);
-
-  // DELETE dari backend tidak memiliki body JSON.
-  if (response.status === 204) {
-    return null;
-  }
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    // Exception filter modul membungkus pesan bawaan NestJS.
-    const message = data.message?.message ?? data.message;
-
-    const teksError = Array.isArray(message)
-      ? message.join(" ")
-      : typeof message === "string"
-        ? message
-        : `Permintaan gagal: HTTP ${response.status}`;
-
-    throw new Error(teksError);
-  }
-
-  return data;
-}
+const FORM_AUTH_AWAL = {
+  email: "",
+  password: "",
+};
 
 function App() {
+  const [token, setToken] = useState(() => getToken());
+  const [user, setUser] = useState(() => getStoredUser());
+  const [modeAuth, setModeAuth] = useState("login");
+  const [formAuth, setFormAuth] = useState(FORM_AUTH_AWAL);
+
   const [daftarRoutine, setDaftarRoutine] = useState([]);
   const [form, setForm] = useState(FORM_AWAL);
   const [idEdit, setIdEdit] = useState(null);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [sibuk, setSibuk] = useState(false);
   const [error, setError] = useState("");
   const [pesan, setPesan] = useState("");
 
+  function keluar(alasan = "") {
+    hapusSesi();
+    setToken(null);
+    setUser(null);
+    setDaftarRoutine([]);
+    setIdEdit(null);
+    setForm(FORM_AWAL);
+    setPesan("");
+    setError(alasan);
+  }
+
   useEffect(() => {
+    if (!token) {
+      setDaftarRoutine([]);
+      setLoading(false);
+      return;
+    }
+
     const controller = new AbortController();
 
     async function muatRoutine() {
+      setLoading(true);
+      setError("");
+
       try {
-        const data = await requestApi("", {
+        const data = await requestApi("/routines", {
           signal: controller.signal,
         });
 
@@ -65,7 +75,11 @@ function App() {
         }
       } catch (err) {
         if (!controller.signal.aborted) {
-          setError(err.message);
+          if (err.status === 401) {
+            keluar("Sesi berakhir atau token tidak valid. Silakan login ulang.");
+          } else {
+            setError(err.message);
+          }
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -77,7 +91,60 @@ function App() {
     muatRoutine();
 
     return () => controller.abort();
-  }, []);
+  }, [token]);
+
+  function ubahInputAuth(event) {
+    const { name, value } = event.target;
+    setFormAuth((sebelumnya) => ({
+      ...sebelumnya,
+      [name]: value,
+    }));
+  }
+
+  function gantiModeAuth() {
+    setModeAuth((sebelumnya) =>
+      sebelumnya === "login" ? "register" : "login",
+    );
+    setError("");
+    setPesan("");
+  }
+
+  async function kirimAuth(event) {
+    event.preventDefault();
+    setSibuk(true);
+    setError("");
+    setPesan("");
+
+    const endpoint =
+      modeAuth === "register" ? "/auth/register" : "/auth/login";
+
+    try {
+      const hasil = await requestApi(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: formAuth.email.trim(),
+          password: formAuth.password,
+        }),
+      });
+
+      simpanSesi(hasil.accessToken, hasil.user);
+      setToken(hasil.accessToken);
+      setUser(hasil.user);
+      setFormAuth(FORM_AUTH_AWAL);
+      setPesan(
+        modeAuth === "register"
+          ? "Registrasi berhasil. Anda sudah masuk."
+          : "Login berhasil.",
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSibuk(false);
+    }
+  }
 
   function ubahInput(event) {
     const { name, value, type, checked } = event.target;
@@ -122,15 +189,13 @@ function App() {
       tingkat: form.tingkat,
     };
 
-    // Status selesai hanya dikirim saat update,
-    // sesuai UpdateRoutineDto.
     if (idEdit) {
       payload.selesai = form.selesai;
     }
 
     try {
       const hasil = await requestApi(
-        idEdit ? `/${idEdit}` : "",
+        idEdit ? `/routines/${idEdit}` : "/routines",
         {
           method: idEdit ? "PATCH" : "POST",
           headers: {
@@ -159,7 +224,11 @@ function App() {
 
       resetForm();
     } catch (err) {
-      setError(err.message);
+      if (err.status === 401) {
+        keluar("Sesi tidak valid. Silakan login ulang.");
+      } else {
+        setError(err.message);
+      }
     } finally {
       setSibuk(false);
     }
@@ -171,7 +240,7 @@ function App() {
     setPesan("");
 
     try {
-      await requestApi(`/${id}`, {
+      await requestApi(`/routines/${id}`, {
         method: "DELETE",
       });
 
@@ -185,7 +254,11 @@ function App() {
 
       setPesan("Routine berhasil dihapus.");
     } catch (err) {
-      setError(err.message);
+      if (err.status === 401) {
+        keluar("Sesi tidak valid. Silakan login ulang.");
+      } else {
+        setError(err.message);
+      }
     } finally {
       setSibuk(false);
     }
@@ -203,26 +276,52 @@ function App() {
 
       {pesan && <p role="status">{pesan}</p>}
 
-      <FormRoutine
-        form={form}
-        sedangEdit={idEdit !== null}
-        disabled={loading || sibuk}
-        onChange={ubahInput}
-        onSubmit={simpanRoutine}
-        onBatal={resetForm}
-      />
-
-      <RingkasanRoutine jumlah={daftarRoutine.length} />
-
-      {loading ? (
-        <p role="status">Memuat routine dari backend...</p>
-      ) : (
-        <DaftarRoutine
-          daftarRoutine={daftarRoutine}
-          onEdit={mulaiEdit}
-          onHapus={hapusRoutine}
+      {!token ? (
+        <FormAuth
+          mode={modeAuth}
+          form={formAuth}
           disabled={sibuk}
+          onChange={ubahInputAuth}
+          onSubmit={kirimAuth}
+          onGantiMode={gantiModeAuth}
         />
+      ) : (
+        <>
+          <section>
+            <p>
+              Masuk sebagai: <strong>{user?.email ?? "Pengguna"}</strong>{" "}
+              <button
+                type="button"
+                onClick={() => keluar()}
+                disabled={sibuk}
+              >
+                Logout
+              </button>
+            </p>
+          </section>
+
+          <FormRoutine
+            form={form}
+            sedangEdit={idEdit !== null}
+            disabled={loading || sibuk}
+            onChange={ubahInput}
+            onSubmit={simpanRoutine}
+            onBatal={resetForm}
+          />
+
+          <RingkasanRoutine jumlah={daftarRoutine.length} />
+
+          {loading ? (
+            <p role="status">Memuat routine dari backend...</p>
+          ) : (
+            <DaftarRoutine
+              daftarRoutine={daftarRoutine}
+              onEdit={mulaiEdit}
+              onHapus={hapusRoutine}
+              disabled={sibuk}
+            />
+          )}
+        </>
       )}
     </main>
   );
