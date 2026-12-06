@@ -14,16 +14,48 @@ enum Tingkat {
 }
 
 model Routine {
-  id             String    @id @default(uuid())
+  id             String     @id @default(uuid())
   nama           String
   fokus          String
+  catatan        String?
   tanggalLatihan DateTime?
-  tingkat        Tingkat   @default(pemula)
-  selesai        Boolean   @default(false)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  tingkat        Tingkat    @default(pemula)
+  selesai        Boolean    @default(false)
+  exercises      Exercise[]
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 
+  @@index([selesai])   // dipakai filter GET /routines?selesai=...
+  @@index([createdAt]) // dipakai ORDER BY createdAt DESC (default)
   @@map("routines")
+}
+
+model Exercise {
+  id        String        @id @default(uuid())
+  routineId String
+  routine   Routine       @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  nama      String
+  catatan   String?
+  urutan    Int           @default(0)
+  sets      ExerciseSet[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([routineId])
+  @@map("exercises")
+}
+
+model ExerciseSet {
+  id         String   @id @default(uuid())
+  exerciseId String
+  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  nomorSet   Int
+  bebanKg    Float    @default(0)
+  reps       Int      @default(10)
+  selesai    Boolean  @default(false)
+
+  @@index([exerciseId])
+  @@map("exercise_sets")
 }
 
 model User {

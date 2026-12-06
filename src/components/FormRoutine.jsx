@@ -7,98 +7,128 @@ function FormRoutine({
   onBatal,
 }) {
   return (
-    <section>
-      <h2>
-        {sedangEdit ? "Ubah Routine" : "Tambah Routine"}
-      </h2>
+    <section className="form-section" aria-label="Form routine">
+      <div>
+        <h2 className="routine-title">
+          {sedangEdit ? "Ubah informasi routine" : "Buat routine baru"}
+        </h2>
+        <p className="routine-focus">
+          {sedangEdit
+            ? "Perbarui detail sesi latihan yang dipilih."
+            : "Isi nama sesi, fokus latihan, tanggal, dan catatan awal untuk routine baru."}
+        </p>
+      </div>
 
       <form onSubmit={onSubmit}>
-        <fieldset disabled={disabled}>
-          <legend>Informasi Routine</legend>
+        <fieldset className="form-fieldset" disabled={disabled}>
+          <legend className="sr-only">Informasi Routine</legend>
 
-          <div>
-            <label htmlFor="nama">Nama routine:</label>
+          <div className="form-group">
+            <label htmlFor="nama">Nama routine</label>
             <input
               id="nama"
+              className="form-input"
               name="nama"
               type="text"
               value={form.nama}
               onChange={onChange}
+              placeholder="Contoh: Push Day Minggu 1"
               minLength={3}
               maxLength={100}
               required
             />
           </div>
 
-          <div>
-            <label htmlFor="fokus">Fokus latihan:</label>
+          <div className="form-group">
+            <label htmlFor="fokus">Fokus latihan</label>
             <input
               id="fokus"
+              className="form-input"
               name="fokus"
               type="text"
               value={form.fokus}
               onChange={onChange}
+              placeholder="Contoh: Latihan otot dada, bahu depan, dan trisep"
               minLength={3}
               maxLength={200}
               required
             />
           </div>
 
-          <div>
-            <label htmlFor="tanggalLatihan">
-              Tanggal latihan:
-            </label>
-            <input
-              id="tanggalLatihan"
-              name="tanggalLatihan"
-              type="date"
-              value={form.tanggalLatihan}
+          <div className="form-row-two">
+            <div className="form-group">
+              <label htmlFor="tanggalLatihan">Tanggal latihan</label>
+              <input
+                id="tanggalLatihan"
+                className="form-input tabular-nums"
+                name="tanggalLatihan"
+                type="date"
+                value={form.tanggalLatihan}
+                onChange={onChange}
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="tingkat">Tingkat</label>
+              <select
+                id="tingkat"
+                className="form-select"
+                name="tingkat"
+                value={form.tingkat}
+                onChange={onChange}
+              >
+                <option value="pemula">Pemula</option>
+                <option value="menengah">Menengah</option>
+                <option value="lanjutan">Lanjutan</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="catatan">Catatan sesi (opsional)</label>
+            <textarea
+              id="catatan"
+              className="form-textarea"
+              name="catatan"
+              value={form.catatan}
               onChange={onChange}
+              maxLength={1000}
+              placeholder="Contoh: bahu kanan agak pegal, jaga teknik tetap rapi"
             />
           </div>
 
-          <div>
-            <label htmlFor="tingkat">Tingkat:</label>
-            <select
-              id="tingkat"
-              name="tingkat"
-              value={form.tingkat}
-              onChange={onChange}
-            >
-              <option value="pemula">Pemula</option>
-              <option value="menengah">Menengah</option>
-              <option value="lanjutan">Lanjutan</option>
-            </select>
-          </div>
-
           {sedangEdit && (
-            <div>
-              <label htmlFor="selesai">
-                <input
-                  id="selesai"
-                  name="selesai"
-                  type="checkbox"
-                  checked={form.selesai}
-                  onChange={onChange}
-                />
-                Latihan selesai
-              </label>
-            </div>
+            <label htmlFor="selesai" className="form-checkbox">
+              <input
+                id="selesai"
+                name="selesai"
+                type="checkbox"
+                checked={form.selesai}
+                onChange={onChange}
+              />
+              <span>Latihan selesai</span>
+            </label>
           )}
 
-          <button type="submit">
-            {disabled
-              ? "Memproses..."
-              : sedangEdit
-                ? "Simpan Perubahan"
-                : "Tambah"}
-          </button>
-
-          {sedangEdit && (
-            <button type="button" onClick={onBatal}>
-              Batal
+          <div className="form-actions">
+            <button type="submit" className="btn btn-primary">
+              {disabled
+                ? "Menyimpan..."
+                : sedangEdit
+                  ? "Simpan perubahan"
+                  : "Buat routine"}
             </button>
-          )}
+
+            {onBatal && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={onBatal}
+              >
+                Batal
+              </button>
+            )}
+          </div>
         </fieldset>
       </form>
     </section>

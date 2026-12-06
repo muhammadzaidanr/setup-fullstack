@@ -10,7 +10,7 @@ import { RoutinesModule } from './routines/routines.module';
 
 @Module({
   imports: [
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }]), // 10 request / menit / IP
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]), // 120 request / menit / IP (auth dibatasi lebih ketat)
     PrismaModule,
     RoutinesModule,
     AuthModule,

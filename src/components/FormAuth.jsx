@@ -9,38 +9,49 @@ function FormAuth({
   const sedangRegister = mode === "register";
 
   return (
-    <section>
-      <h2>{sedangRegister ? "Daftar Akun Baru" : "Masuk (Login)"}</h2>
+    <section className="auth-section">
+      <h2>{sedangRegister ? "Daftar akun baru" : "Masuk ke SetUp"}</h2>
+      <p className="auth-subtitle">
+        {sedangRegister
+          ? "Buat akun untuk menyimpan daftar routine, gerakan, dan catatan latihan gym."
+          : "Masuk dengan akun Anda untuk melanjutkan pencatatan latihan."}
+      </p>
 
       <form onSubmit={onSubmit}>
-        <fieldset disabled={disabled}>
-          <legend>
+        <fieldset className="form-fieldset" disabled={disabled}>
+          <legend className="sr-only">
             {sedangRegister ? "Registrasi Pengguna" : "Autentikasi JWT"}
           </legend>
 
-          <div>
-            <label htmlFor="email">Email:</label>
+          <div className="form-group">
+            <label htmlFor="email">Email</label>
             <input
               id="email"
+              className="form-input"
               name="email"
               type="email"
               value={form.email}
               onChange={onChange}
-              placeholder="budi@example.com"
+              placeholder="nama@contoh.com"
+              autoComplete="email"
               required
             />
           </div>
 
-          <div>
-            <label htmlFor="password">Password:</label>
+          <div className="form-group">
+            <label htmlFor="password">Password</label>
             <input
               id="password"
+              className="form-input"
               name="password"
               type="password"
               value={form.password}
               onChange={onChange}
               minLength={sedangRegister ? 8 : 1}
               maxLength={72}
+              autoComplete={
+                sedangRegister ? "new-password" : "current-password"
+              }
               placeholder={
                 sedangRegister ? "Minimal 8 karakter" : "Masukkan password"
               }
@@ -48,19 +59,25 @@ function FormAuth({
             />
           </div>
 
-          <button type="submit">
-            {disabled
-              ? "Memproses..."
-              : sedangRegister
-                ? "Daftar"
-                : "Login"}
-          </button>
+          <div className="form-actions form-actions--stack">
+            <button type="submit" className="btn btn-primary">
+              {disabled
+                ? "Memproses..."
+                : sedangRegister
+                  ? "Buat akun"
+                  : "Masuk"}
+            </button>
 
-          <button type="button" onClick={onGantiMode}>
-            {sedangRegister
-              ? "Sudah punya akun? Login"
-              : "Belum punya akun? Daftar"}
-          </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={onGantiMode}
+            >
+              {sedangRegister
+                ? "Sudah punya akun? Masuk"
+                : "Belum punya akun? Daftar"}
+            </button>
+          </div>
         </fieldset>
       </form>
     </section>

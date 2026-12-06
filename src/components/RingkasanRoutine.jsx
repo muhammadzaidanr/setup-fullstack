@@ -1,8 +1,10 @@
 function RingkasanRoutine(props) {
   return (
-    <section>
+    <section className="summary-bar">
       <h2>Ringkasan Routine</h2>
-      <p>Total routine: {props.jumlah}</p>
+      <p className="summary-count">
+        Total routine: <strong>{props.jumlah}</strong>
+      </p>
     </section>
   );
 }

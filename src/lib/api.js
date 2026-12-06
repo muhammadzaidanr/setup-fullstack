@@ -27,6 +27,40 @@ export function hapusSesi() {
   localStorage.removeItem(USER_KEY);
 }
 
+function formatPesanError(status, message) {
+  const teksDasar = Array.isArray(message)
+    ? message.join(". ")
+    : typeof message === "string"
+      ? message
+      : "";
+
+  if (status === 401) {
+    return "Sesi login berakhir atau kredensial tidak cocok. Periksa email dan password, lalu masuk kembali.";
+  }
+
+  if (status === 409) {
+    return teksDasar
+      ? `${teksDasar}. Gunakan nama lain atau tambahkan nomor sesi.`
+      : "Data dengan nama yang sama sudah ada. Gunakan nama yang berbeda.";
+  }
+
+  if (status === 429) {
+    return "Terlalu banyak permintaan dalam 1 menit. Tunggu beberapa detik lalu ulangi lagi.";
+  }
+
+  if (status === 404) {
+    return teksDasar
+      ? `${teksDasar}. Muat ulang halaman untuk menyinkronkan data terbaru.`
+      : "Data tidak ditemukan di server. Muat ulang halaman untuk menyinkronkan daftar routine.";
+  }
+
+  if (teksDasar) {
+    return teksDasar;
+  }
+
+  return `Permintaan gagal dengan kode HTTP ${status}. Periksa input Anda lalu coba lagi.`;
+}
+
 export async function requestApi(path, options = {}) {
   const token = getToken();
   const headers = {
@@ -37,12 +71,24 @@ export async function requestApi(path, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${BASE_URL}${path}`, {
-    ...options,
-    headers,
-  });
+  let response;
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch (networkErr) {
+    if (networkErr?.name === "AbortError") {
+      throw networkErr;
+    }
 
-  // DELETE dari backend tidak memiliki body JSON.
+    const err = new Error(
+      `Tidak dapat terhubung ke server backend (${BASE_URL}). Pastikan server backend sedang berjalan lalu coba lagi.`,
+    );
+    err.status = 0;
+    throw err;
+  }
+
   if (response.status === 204) {
     return null;
   }
@@ -56,14 +102,7 @@ export async function requestApi(path, options = {}) {
 
   if (!response.ok) {
     const message = data?.message?.message ?? data?.message;
-
-    const teksError = Array.isArray(message)
-      ? message.join(" ")
-      : typeof message === "string"
-        ? message
-        : `Permintaan gagal: HTTP ${response.status}`;
-
-    const err = new Error(teksError);
+    const err = new Error(formatPesanError(response.status, message));
     err.status = response.status;
     throw err;
   }

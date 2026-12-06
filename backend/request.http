@@ -81,3 +81,29 @@ GET {{baseUrl}}/routines
 
 ### 12. Statistik routine (query lanjutan)
 GET {{baseUrl}}/routines/stats
+
+### Login untuk ambil token
+POST http://localhost:3001/auth/login
+Content-Type: application/json
+
+{
+  "email": "zaidansz@gmail.com",
+  "password": "12345678"
+}
+
+### Ambil 10 data pertama
+GET http://localhost:3001/routines?skip=0&take=10
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNGExMDg1Ni0zYjIyLTRjMTctODBmNi1jYmY4NjVmNzdlYmEiLCJlbWFpbCI6InphaWRhbnN6QGdtYWlsLmNvbSIsImlhdCI6MTc5NjU0MzQ0OCwiZXhwIjoxNzk2NjI5ODQ4fQ.m4vG-_yeN1881afJ77W7MgXeLTUNQfiT_zmlzuVtu2Q
+
+### Filter hanya yang selesai
+GET http://localhost:3001/routines?selesai=true&take=5
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNGExMDg1Ni0zYjIyLTRjMTctODBmNi1jYmY4NjVmNzdlYmEiLCJlbWFpbCI6InphaWRhbnN6QGdtYWlsLmNvbSIsImlhdCI6MTc5NjU0MzQ0OCwiZXhwIjoxNzk2NjI5ODQ4fQ.m4vG-_yeN1881afJ77W7MgXeLTUNQfiT_zmlzuVtu2Q
+
+### Uji validasi @Max(100) — harus mengembalikan 400 Bad Request
+GET http://localhost:3001/routines?take=1000
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNGExMDg1Ni0zYjIyLTRjMTctODBmNi1jYmY4NjVmNzdlYmEiLCJlbWFpbCI6InphaWRhbnN6QGdtYWlsLmNvbSIsImlhdCI6MTc5NjU0MzQ0OCwiZXhwIjoxNzk2NjI5ODQ4fQ.m4vG-_yeN1881afJ77W7MgXeLTUNQfiT_zmlzuVtu2Q
+
+
+### Uji Query Logging Prisma
+GET http://localhost:3001/routines?selesai=true&skip=0&take=10
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNGExMDg1Ni0zYjIyLTRjMTctODBmNi1jYmY4NjVmNzdlYmEiLCJlbWFpbCI6InphaWRhbnN6QGdtYWlsLmNvbSIsImlhdCI6MTc5NjU0MzQ0OCwiZXhwIjoxNzk2NjI5ODQ4fQ.m4vG-_yeN1881afJ77W7MgXeLTUNQfiT_zmlzuVtu2Q
